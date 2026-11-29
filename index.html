@@ -1748,6 +1748,7 @@
     }
 
     // ДАННЫЕ МОДАЛЬНЫХ ОКОН УСЛУГ
+    let currentSelectedServiceKey = null;
     let currentSelectedServiceTitle = "";
 
     const serviceModalDetails = {
@@ -1837,7 +1838,12 @@
         if (currentSelectedServiceTitle !== item.title) {
             contextHintShown = false;
         }
+        currentSelectedServiceKey = serviceKey;
         currentSelectedServiceTitle = item.title;
+        if (typeof dialog !== 'undefined') {
+            dialog.currentServiceId = serviceKey;
+            dialog.currentTopic = item.title;
+        }
 
         setTextSafe('smTitle', item.title);
         setTextSafe('smFormat', item.format);
@@ -2251,7 +2257,7 @@
         });
     }
 
-    // УМНЫЙ КОНСУЛЬТАНТ ИРИНА
+    // УМНЫЙ КОНСУЛЬТАНТ ИРИНА (Уровень 1: dialogState, контекст услуги, правовые границы, ремонт диалога)
     let chatInitialized = false;
     let isBotResponding = false;
     let lastTopic = "Консультация в чате";
@@ -2261,12 +2267,66 @@
     let contextHintShown = false;
     let resetOptionsTimeout = null;
 
+    const dialog = {
+        currentServiceId: null,
+        currentTopic: "Консультация в чате",
+        lastIntent: null,
+        lastUnknownMessage: "",
+        slots: { role: null, urgency: null, city: null },
+        history: []
+    };
+
+    const serviceChatMeta = {
+        digital: {
+            title: "Профайлинг цифрового следа",
+            price: "от 8 000 ₽",
+            timing: "в среднем 1–3 рабочих дня",
+            format: "100% онлайн (OSINT-аналитика по открытым источникам)",
+            shortSummary: "Дистанционный анализ открытых источников и соцсетей для составления психологического портрета, карты рисков и прогноза делового поведения."
+        },
+        consult: {
+            title: "Экспертная консультация",
+            price: "от 5 000 ₽",
+            timing: "возможна в день обращения или на следующий день",
+            format: "Онлайн (Приватная видеосессия) или очно",
+            shortSummary: "Разбор сложной управленческой или кадровой ситуации: оценка кандидатов и партнеров, подготовка к переговорам, анализ скрытых мотивов и стратегия действий."
+        },
+        investigation: {
+            title: "Сопровождение расследований",
+            price: "от 10 000 ₽",
+            timing: "оперативное подключение по горячим следам",
+            format: "очный формат (выезд на территорию заказчика обсуждается индивидуально)",
+            shortSummary: "Помощь в раскрытии хищений, утечек данных и сговоров: анализ поведенческих профилей, стратегия опроса фигурантов и оценка достоверности показаний."
+        },
+        anon: {
+            title: "Анализ анонимных сообщений",
+            price: "от 15 000 ₽",
+            timing: "в среднем 1–3 рабочих дня",
+            format: "100% онлайн (психолингвистическая экспертиза + видеосессия)",
+            shortSummary: "Психолингвистическая экспертиза анонимных писем, угроз или жалоб с учетом корпоративного контекста для определения профиля автора и тактики реагирования."
+        },
+        mediation: {
+            title: "Медиация конфликтов",
+            price: "от 5 000 ₽",
+            timing: "оперативное подключение по согласованию сторон",
+            format: "очный формат (личные встречи со сторонами, выезд обсуждается индивидуально)",
+            shortSummary: "Нейтральное посредничество в корпоративных и партнерских спорах: выявление скрытых мотивов сторон и выход на конструктивные договоренности."
+        }
+    };
+
+    const intentToServiceId = {
+        digital: "digital",
+        anon: "anon",
+        investigation: "investigation",
+        mediation: "mediation"
+    };
+
     const roleTriggers = [
-        { exact: [], prefixes: ["главбух", "бухгалтер", "финдир", "финанс", "казнач", "экономист"], contextNote: "Финансовые позиции требуют особой проверки на скрытые долговые обязательства, игроманию, манипуляции с отчетностью и конфликт интересов. " },
-        { exact: [], prefixes: ["закуп", "снабж", "тендер", "логист", "склад", "завсклад"], contextNote: "Позиции в закупках и логистике несут повышенные коррупционные и откатные риски, а также риск сговора с поставщиками. " },
-        { exact: ["роп", "ропа", "ропу", "ропом", "ропе", "ропов"], prefixes: ["продаж", "коммерч", "маркетолог", "клиент"], contextNote: "При оценке руководителей продаж (РОП) и коммерческих директоров ключевой фокус делается на реальность прошлых кейсов и риск увода клиентской базы к конкурентам. " },
-        { exact: ["топ", "топа", "топу", "топов", "сео", "ceo"], prefixes: ["топменеджер", "директор", "руковод", "генеральн", "партнер", "учредит", "совладел"], contextNote: "При оценке руководителей высшего звена и бизнес-партнеров критически важно проанализировать управленческий масштаб, скрытые мотивы и договороспособность в кризисах. " },
-        { exact: ["айти", "it"], prefixes: ["айтишник", "разработ", "программист", "сисадмин", "безопасн", "инженер"], contextNote: "Для специалистов с доступом к IT-инфраструктуре и коммерческой тайне важно заранее исключить риски инсайдерского слива данных и работы на конкурентов. " }
+        { label: "Финансы / Главбух", exact: [], prefixes: ["главбух", "бухгалтер", "финдир", "финанс", "казнач", "экономист"], contextNote: "Финансовые позиции требуют особой проверки на скрытые долговые обязательства, игроманию, манипуляции с отчетностью и конфликт интересов. " },
+        { label: "Закупки / Логистика", exact: [], prefixes: ["закуп", "снабж", "тендер", "логист", "склад", "завсклад"], contextNote: "Позиции в закупках и логистике несут повышенные коррупционные и откатные риски, а также риск сговора с поставщиками. " },
+        { label: "РОП / Продажи", exact: ["роп", "ропа", "ропу", "ропом", "ропе", "ропов"], prefixes: ["продаж", "коммерч", "маркетолог", "клиент"], contextNote: "При оценке руководителей продаж (РОП) и коммерческих директоров ключевой фокус делается на реальность прошлых кейсов и риск увода клиентской базы к конкурентам. " },
+        { label: "Топ-менеджер / Партнер", exact: ["топ", "топа", "топу", "топов", "сео", "ceo"], prefixes: ["топменеджер", "директор", "руковод", "генеральн", "партнер", "учредит", "совладел"], contextNote: "При оценке руководителей высшего звена и бизнес-партнеров критически важно проанализировать управленческий масштаб, скрытые мотивы и договороспособность в кризисах. " },
+        { label: "IT / Безопасность", exact: ["айти", "it"], prefixes: ["айтишник", "разработ", "программист", "сисадмин", "безопасн", "инженер"], contextNote: "Для специалистов с доступом к IT-инфраструктуре и коммерческой тайне важно заранее исключить риски инсайдерского слива данных и работы на конкурентов. " }
     ];
 
     const knowledgeBase = [
@@ -2276,8 +2336,8 @@
             isMeta: true,
             expectContact: true,
             keywords: ["цена", "цены", "цену", "цене", "ценой", "ценам", "ценник", "стоим", "стоит", "скольк", "почем", "прайс", "тариф", "бюджет", "дорог", "расценк", "деньг", "денег", "рубл", "предоплат"],
-            shortAddon: "💰 <b>По стоимости:</b> экспертная консультация и медиация — от 5 000 ₽, профайлинг цифрового следа — от 8 000 ₽, сопровождение расследований — от 10 000 ₽, анализ анонимных сообщений — от 15 000 ₽.",
-            reply: "Базовая стоимость услуг Елены:\n• Экспертная консультация — от 5 000 ₽\n• Медиация конфликтов — от 5 000 ₽\n• Профайлинг цифрового следа — от 8 000 ₽\n• Сопровождение расследований — от 10 000 ₽\n• Анализ анонимных сообщений — от 15 000 ₽.\n\nТочная смета зависит от объема задачи. Напишите ваш телефон или @ник прямо сюда в чат — Елена рассчитает стоимость под ваш кейс.",
+            shortAddon: "💰 <b>По стоимости:</b> консультация и медиация — от 5 000 ₽, цифровой след — от 8 000 ₽, расследования — от 10 000 ₽, анализ анонимок — от 15 000 ₽.",
+            reply: "Базовая стоимость услуг Елены:\n• Экспертная консультация — от 5 000 ₽\n• Медиация конфликтов — от 5 000 ₽\n• Профайлинг цифрового следа — от 8 000 ₽\n• Сопровождение расследований — от 10 000 ₽\n• Анализ анонимных сообщений — от 15 000 ₽.\n\nТочная смета зависит от объема задачи. Напишите ваш телефон или @ник — Елена рассчитает стоимость под ваш кейс.",
             options: [
                 { text: "Оставить контакт в чате", action: "ask_contact_inline" },
                 { text: "Открыть анкету заявки", action: "open_form" }
@@ -2286,20 +2346,22 @@
         {
             id: "anon",
             intent: "Анализ анонимных сообщений",
+            serviceId: "anon",
             expectContact: true,
             keywords: ["аноним", "угроз", "донос", "шантаж", "письм", "сообщен", "текст", "автор", "кляуз", "жалоб", "компромат", "лингвист", "вброс", "клевет", "отзыв", "вымогат"],
-            reply: "По анонимным письмам, вбросам, жалобам и угрозам Елена проводит психолингвистическую экспертизу текста с учетом вашего корпоративного контекста (от 15 000 ₽). Это позволяет определить психотип и ролевой профиль автора, сузить круг подозреваемых и оценить реальность угрозы. Хотите обсудить ваш случай?",
+            reply: "По анонимным письмам, вбросам, жалобам и угрозам Елена проводит психолингвистическую экспертизу текста с учетом корпоративного контекста (от 15 000 ₽). Это позволяет определить профиль автора, сузить круг подозреваемых и оценить реальность угрозы. Обсудим ваш случай?",
             options: [
-                { text: "Да, оставить телефон в чате", action: "ask_contact_inline" },
+                { text: "Да, оставить контакт в чате", action: "ask_contact_inline" },
                 { text: "Открыть форму заявки", action: "open_form" }
             ]
         },
         {
             id: "investigation",
             intent: "Служебное расследование / Утечка / Хищение",
+            serviceId: "investigation",
             expectContact: true,
             keywords: ["украл", "краж", "хищен", "утечк", "слив", "слива", "слил", "базу", "базы", "мошеннич", "конкурент", "откат", "взятк", "недостач", "инсайдер", "шпион", "воров", "ущерб", "расследован", "сговор", "махинац", "крыс", "саботаж", "пропал", "вред", "сб"],
-            reply: "Понимаю, ситуация требует полной конфиденциальности и аккуратности. В таких случаях Елена проводит контекстный анализ поведения фигурантов, формирует стратегию очного опроса и помогает локализовать причастных лиц (от 10 000 ₽). Напишите ваш номер для оперативной связи — мы разберем ситуацию.",
+            reply: "Понимаю, ситуация требует полной конфиденциальности. В таких случаях Елена проводит контекстный анализ поведения фигурантов, формирует стратегию очного опроса и помогает локализовать причастных лиц (от 10 000 ₽). Напишите ваш номер для оперативной связи — разберем ситуацию.",
             options: [
                 { text: "Написать контакт прямо в чате", action: "ask_contact_inline" },
                 { text: "Перейти в MAX / Telegram", action: "contacts" }
@@ -2309,7 +2371,7 @@
             id: "screening",
             intent: "Проверка кандидатов и сотрудников",
             keywords: ["скрининг", "провер", "кандидат", "сотрудник", "найм", "наним", "резюме", "собеседован", "интервью", "лояльн", "риск", "благонадежн", "персонал", "работник", "ваканс", "должност", "главбух", "бухгалтер", "финдир", "закуп", "роп", "директор", "руковод", "hr", "сб"],
-            reply: "Оценка кандидатов и действующих сотрудников проводится методами профайлинга цифрового следа (от 8 000 ₽) и в формате экспертной консультации или участия в интервью (от 5 000 ₽). Это позволяет выявить скрытые мотивы, факторы риска и реальную лояльность до принятия кадрового решения. Кого планируете оценить?",
+            reply: "Оценка кандидатов и действующих сотрудников проводится методами профайлинга цифрового следа (от 8 000 ₽) и в формате экспертной консультации или участия в интервью (от 5 000 ₽). Это позволяет выявить скрытые мотивы и факторы риска до кадрового решения. Кого планируете оценить?",
             options: [
                 { text: "Кандидата при найме", action: "hiring" },
                 { text: "Действующего сотрудника", action: "emp_eval" },
@@ -2319,8 +2381,9 @@
         {
             id: "digital",
             intent: "Профайлинг цифрового следа / Дистанционная оценка",
+            serviceId: "digital",
             keywords: ["профайл", "цифров", "след", "следа", "следу", "следов", "соцсет", "интернет", "профил", "портрет", "дистанцион", "удален", "партнер", "контрагент", "osint", "осинт", "консультац", "биограф", "репутац", "бэкграунд"],
-            reply: "Профайлинг цифрового следа (от 8 000 ₽) позволяет дистанционно составить психологический портрет человека и карту его рисков по открытым источникам (OSINT) без очной встречи. А экспертная консультация (от 5 000 ₽) поможет детально разобрать вашу управленческую задачу.",
+            reply: "Профайлинг цифрового следа (от 8 000 ₽) позволяет дистанционно составить психологический портрет человека и карту рисков по открытым источникам (OSINT). А экспертная консультация (от 5 000 ₽) поможет детально разобрать вашу управленческую задачу.",
             options: [
                 { text: "Заказать разбор профиля", action: "ask_contact_inline" },
                 { text: "Узнать про другие услуги", action: "reset" }
@@ -2329,8 +2392,9 @@
         {
             id: "mediation",
             intent: "Медиация конфликтов и переговоры",
+            serviceId: "mediation",
             keywords: ["конфликт", "спор", "медиац", "ссор", "команд", "коллектив", "атмосфер", "разноглас", "переговор", "учредит", "совладел", "компромисс", "миров", "тупик"],
-            reply: "В корпоративных и партнерских конфликтах Елена выступает как нейтральный медиатор и поведенческий аналитик: помогает выявить скрытые мотивы сторон, снять эмоциональное напряжение и прийти к выгодному для бизнеса соглашению (от 5 000 ₽).",
+            reply: "В корпоративных и партнерских конфликтах Елена выступает как нейтральный медиатор и поведенческий аналитик: помогает выявить скрытые мотивы сторон, снять напряжение и прийти к выгодному для бизнеса соглашению (от 5 000 ₽).",
             options: [
                 { text: "Обсудить ситуацию", action: "ask_contact_inline" },
                 { text: "Открыть форму заявки", action: "open_form" }
@@ -2340,7 +2404,7 @@
             id: "training",
             intent: "Обучение, тренинги и выступления",
             keywords: ["обучен", "тренинг", "семинар", "лекц", "выступлен", "спикер", "курс", "мастер", "научит", "корпоративн", "вебинар", "hr", "сб"],
-            reply: "Елена (кандидат психологических наук, преподаватель ВУЗа) проводит корпоративное обучение, практикумы и мастер-классы для HR-специалистов, руководителей и служб безопасности по поведенческому анализу, проведению интервью и оценке кадровых рисков. Программа всегда адаптируется под специфику вашей компании.",
+            reply: "Елена (кандидат психологических наук, преподаватель ВУЗа) проводит корпоративное обучение и практикумы для HR-специалистов, руководителей и служб безопасности по поведенческому анализу, интервью и оценке кадровых рисков. Программа адаптируется под специфику вашей компании.",
             options: [
                 { text: "Обсудить программу обучения", action: "ask_contact_inline" },
                 { text: "Открыть форму заявки", action: "open_form" }
@@ -2365,7 +2429,7 @@
             expectContact: true,
             keywords: ["срок", "быстр", "врем", "долго", "срочн", "сегодн", "завтра", "когда", "оператив", "дней", "час", "часа", "часов"],
             shortAddon: "⚡ <b>По срокам:</b> подключение к срочным кейсам возможно в день обращения; подготовка аналитического портрета или экспертизы текста занимает в среднем от 1 до 3 рабочих дней.",
-            reply: "Елена оперативно подключается к критическим ситуациям (срочные переговоры, инциденты или оценка финального кандидата). Экспертная консультация возможна в день обращения или на следующий день, а подготовка глубокого профиля по цифровому следу или анализ текста занимает в среднем 1–3 рабочих дня. Напишите ваш контакт, чтобы согласовать ближайшее окно!",
+            reply: "Елена оперативно подключается к критическим ситуациям. Экспертная консультация возможна в день обращения или на следующий день, а подготовка глубокого профиля по цифровому следу или анализ текста занимает в среднем 1–3 рабочих дня. Напишите ваш контакт, чтобы согласовать ближайшее окно!",
             options: [
                 { text: "Оставить контакт для срочной связи", action: "ask_contact_inline" },
                 { text: "Перейти в MAX / Telegram", action: "contacts" }
@@ -2377,7 +2441,7 @@
             isMeta: true,
             keywords: ["итог", "результат", "отчет", "заключен", "гарант", "точност", "обман", "ошибк", "доказат", "вывод"],
             shortAddon: "📋 <b>По результату:</b> вы получаете развернутое экспертное заключение (психологический портрет, карта рисков, прогноз поведения) и конкретную стратегию действий.",
-            reply: "По итогам работы вы получаете не общие психологические фразы, а прикладной управленческий инструмент: структурированное письменное экспертное заключение или подробный разбор на видеосессии (карта факторов риска, истинные мотивы человека, прогноз поведения и пошаговая стратегия ваших действий).",
+            reply: "По итогам работы вы получаете прикладной управленческий инструмент: структурированное письменное экспертное заключение или подробный разбор на видеосессии (карта факторов риска, истинные мотивы человека, прогноз поведения и пошаговая стратегия действий).",
             options: [
                 { text: "Запросить пример / консультацию", action: "ask_contact_inline" },
                 { text: "Открыть форму заявки", action: "open_form" }
@@ -2427,7 +2491,7 @@
             reply: "Связаться с Еленой можно любым удобным способом: написать в MAX, Telegram или на почту через кнопки в шапке сайта, либо просто оставить ваш номер телефона / @ник прямо здесь в чате — я сразу передам заявку.",
             options: [
                 { text: "Оставить контакт в чате", action: "ask_contact_inline" },
-                { text: "Открыть анкету заявки", action: "open_form" }
+                { text: "Перейти в MAX / Telegram", action: "contacts" }
             ]
         },
         {
@@ -2452,6 +2516,37 @@
         }
     ];
 
+    function pushDialogHistory(role, text) {
+        if (!text) return;
+        const clean = String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220);
+        if (!clean) return;
+        dialog.history.push({ role, text: clean });
+        if (dialog.history.length > 8) {
+            dialog.history = dialog.history.slice(-8);
+        }
+    }
+
+    function updateDialogSlots(text) {
+        if (!text) return;
+        const rawWords = text.toLowerCase().split(/[^a-zа-яё0-9_]+/).filter(Boolean);
+        const normWords = rawWords.map(w => normalizeWordForBot(w));
+        for (const rt of roleTriggers) {
+            const hasExact = rt.exact.length > 0 && normWords.some(w => rt.exact.includes(w));
+            const hasPrefix = rt.prefixes.length > 0 && normWords.some(w => rt.prefixes.some(p => w.startsWith(p)));
+            if (hasExact || hasPrefix) {
+                dialog.slots.role = rt.label;
+                break;
+            }
+        }
+        if (/(срочн|сегодн|завтра|быстр|горит|экстрен)/i.test(text)) {
+            dialog.slots.urgency = "Срочно";
+        }
+        const cityMatch = text.match(/(?:в|из|город|г\.?)\s+(москв\w*|санкт-петербург\w*|питер\w*|спб|екатеринбург\w*|казан\w*|новосибирск\w*|краснодар\w*|воронеж\w*|белгород\w*)/i);
+        if (cityMatch) {
+            dialog.slots.city = cityMatch[1];
+        }
+    }
+
     function saveChatState() {
         const chatBody = document.getElementById('chatBody');
         if (!chatBody) return;
@@ -2461,19 +2556,20 @@
             expectedAction: expectedAction,
             contextHintShown: contextHintShown,
             unreadCount: unreadCount,
+            dialog: dialog,
             timestamp: Date.now()
         };
-        try { sessionStorage.setItem('eg_chat_state_v3', JSON.stringify(state)); } catch(e) { console.debug(e); }
+        try { sessionStorage.setItem('eg_chat_state_v4', JSON.stringify(state)); } catch(e) { console.debug(e); }
     }
 
     function loadChatState() {
         try {
-            const saved = sessionStorage.getItem('eg_chat_state_v3');
+            const saved = sessionStorage.getItem('eg_chat_state_v4');
             if (saved) {
                 const state = JSON.parse(saved);
                 if (state.html) {
                     if (Date.now() - (state.timestamp || 0) > 30 * 60 * 1000) {
-                        sessionStorage.removeItem('eg_chat_state_v3');
+                        sessionStorage.removeItem('eg_chat_state_v4');
                         return false;
                     }
 
@@ -2485,6 +2581,14 @@
                     expectedAction = state.expectedAction || null;
                     contextHintShown = !!state.contextHintShown;
                     unreadCount = state.unreadCount || 0;
+                    if (state.dialog && typeof state.dialog === 'object') {
+                        dialog.currentServiceId = state.dialog.currentServiceId || null;
+                        dialog.currentTopic = state.dialog.currentTopic || lastTopic;
+                        dialog.lastIntent = state.dialog.lastIntent || null;
+                        dialog.lastUnknownMessage = state.dialog.lastUnknownMessage || "";
+                        dialog.slots = state.dialog.slots || { role: null, urgency: null, city: null };
+                        dialog.history = Array.isArray(state.dialog.history) ? state.dialog.history.slice(-8) : [];
+                    }
                     chatInitialized = true;
                     isBotResponding = false;
                     const typingInd = document.getElementById('typingIndicator');
@@ -2565,8 +2669,129 @@
         return "";
     }
 
+    function checkSpecialDialogIntents(text) {
+        const lower = text.toLowerCase().replace(/ё/g, 'е').trim();
+
+        // 1. Этическая / правовая развилка (тайные проверки, взлом, прослушка, без согласия)
+        if (/(прослуш|взлом|переписк|втайне|тайно|без соглас|без ведом|слежк|жучок|жучк|чужой телефон|чужую почт|детализац|скрыт\w*\s+(камер|запис|провер))/i.test(lower)) {
+            return {
+                id: "ethics_boundary",
+                intent: "Правовые рамки (152-ФЗ)",
+                reply: "Работа ведётся строго в правовом поле (152-ФЗ и ТК РФ). Очные поведенческие интервью и опросы проводятся только с добровольного согласия человека, а OSINT-профайлинг — исключительно по общедоступным открытым источникам. Тайные методы, прослушку и доступ к чужой переписке мы не используем.\n\nЕсли вам нужно оценить риски законным способом (цифровой след или экспертная консультация), напишите, какая именно задача стоит перед вами.",
+                options: [
+                    { text: "Профайлинг цифрового следа (OSINT)", action: "audit" },
+                    { text: "Экспертная консультация", action: "ask_contact_inline" }
+                ],
+                isGreeting: false,
+                expectContact: false
+            };
+        }
+
+        // 2. Ремонт диалога ("не понял", "повтори", "другими словами", "вернись к теме")
+        if (/(не\s+понял|не\s+поняла|непонятн|повтори|другими\s+словами|вернись\s+к\s+теме|о\s+чем\s+речь|объясни\s+проще)/i.test(lower)) {
+            const svc = dialog.currentServiceId ? serviceChatMeta[dialog.currentServiceId] : null;
+            const repairReply = svc
+                ? `Прошу прощения, объясню проще. Мы говорим об услуге <b>«${svc.title}»</b> (${svc.price}, формат: ${svc.format}). ${svc.shortSummary}\n\nПодсказать сроки или передать ваш контакт Елене для разбора ситуации?`
+                : "Прошу прощения, если объяснила сложно! Давайте начнём с простого: выберите ниже, что для вас сейчас актуальнее, или напишите в двух словах, с какой ситуацией столкнулись.";
+            return {
+                id: "clarify_repair",
+                intent: dialog.currentTopic || "Уточнение в диалоге",
+                reply: repairReply,
+                options: svc
+                    ? [
+                        { text: "Оставить контакт для разбора", action: "ask_contact_inline" },
+                        { text: "Перейти в MAX / Telegram", action: "contacts" },
+                        { text: "Выбрать другую тему", action: "reset" }
+                    ]
+                    : [
+                        { text: "Проверка кандидата / Скрининг", action: "hiring" },
+                        { text: "Служебное расследование", action: "investigation" },
+                        { text: "Консультация / Цифровой след", action: "audit" }
+                    ],
+                isGreeting: true,
+                expectContact: false
+            };
+        }
+
+        // 3. Вопрос "Вы бот?"
+        if (/(вы\s+бот|ты\s+бот|это\s+бот|робот|автоответчик|живой\s+человек|реальный\s+человек)/i.test(lower)) {
+            return {
+                id: "bot_identity",
+                intent: "О виртуальном помощнике",
+                reply: "Да, я Ирина — виртуальный помощник Елены Галановой. Я помогаю быстро сориентироваться по услугам, ценам и формату работы, а все конкретные кейсы и контакты сразу передаю Елене лично.",
+                options: [
+                    { text: "Связаться с Еленой напрямую", action: "contacts" },
+                    { text: "Оставить контакт в чате", action: "ask_contact_inline" }
+                ],
+                isGreeting: true,
+                expectContact: false
+            };
+        }
+
+        // 4. Запрос на перевод на Елену ("позовите Елену", "хочу поговорить с Еленой")
+        if (/(позов|переключ|соедини|передай|напрямую|лично)\s+\S*\s*(елен|эксперт|человек|специалист|оператор)/i.test(lower)) {
+            return {
+                id: "handoff_elena",
+                intent: "Прямая связь с Еленой",
+                reply: `Конечно! Оставьте ваш телефон, Email или @ник прямо здесь в чате — я сразу передам обращение Елене, либо напишите ей напрямую:<div class="chat-inline-channels"><a href="${MAX_CHAT_URL}" target="_blank" rel="noopener noreferrer" class="chat-channel-pill btn-max" onclick="openMessenger(event, 'max')">Написать в MAX</a><a href="${TG_CHAT_URL}" target="_blank" rel="noopener noreferrer" class="chat-channel-pill btn-telegram" onclick="openMessenger(event, 'tg')">Написать в Telegram</a></div>`,
+                options: [{ text: "Открыть анкету заявки", action: "open_form" }],
+                isGreeting: false,
+                expectContact: true
+            };
+        }
+
+        return null;
+    }
+
+    function buildServiceSpecificMetaReply(metaId, serviceId) {
+        const svc = serviceChatMeta[serviceId];
+        if (!svc) return null;
+        if (metaId === "pricing") {
+            return {
+                intent: svc.title + " — стоимость",
+                reply: `<b>${svc.title}</b> — ${svc.price}. Точная стоимость фиксируется после уточнения деталей вашей задачи. Обсудим ваш кейс?`,
+                options: [
+                    { text: "Оставить контакт в чате", action: "ask_contact_inline" },
+                    { text: "Открыть анкету заявки", action: "open_form" }
+                ],
+                isGreeting: false,
+                expectContact: true
+            };
+        }
+        if (metaId === "timing") {
+            return {
+                intent: svc.title + " — сроки",
+                reply: `По услуге <b>«${svc.title}»</b> работа занимает ${svc.timing}. Напишите ваш контакт, чтобы согласовать ближайшее удобное время.`,
+                options: [
+                    { text: "Оставить контакт в чате", action: "ask_contact_inline" },
+                    { text: "Перейти в MAX / Telegram", action: "contacts" }
+                ],
+                isGreeting: false,
+                expectContact: true
+            };
+        }
+        if (metaId === "geo") {
+            return {
+                intent: svc.title + " — формат работы",
+                reply: `Услуга <b>«${svc.title}»</b> проводится в следующем формате: <b>${svc.format}</b>. Подходит ли вам такой вариант?`,
+                options: [
+                    { text: "Да, обсудить задачу", action: "ask_contact_inline" },
+                    { text: "Узнать про другие услуги", action: "reset" }
+                ],
+                isGreeting: false,
+                expectContact: false
+            };
+        }
+        return null;
+    }
+
     function matchKnowledgeIntent(text, skipContactsIntent = false) {
+        const special = checkSpecialDialogIntents(text);
+        if (special) return special;
+
         const rawWords = text.toLowerCase().split(/[^a-zа-яё0-9_]+/).filter(Boolean);
+        const hasNegationWord = rawWords.some(w => /^(не|нет|ничего|без|кроме)$/.test(w));
+        const hasQuestionMark = text.includes('?');
         const scored = [];
         let greetingMatch = null;
         const shortExactKeywords = new Set([
@@ -2579,10 +2804,26 @@
             "где", "долго", "zoom"
         ]);
 
+        // Помечаем слова, стоящие сразу после отрицания ("не нужен аудит" -> "аудит" игнорируется)
+        const negatedIndices = new Set();
+        for (let idx = 0; idx < rawWords.length; idx++) {
+            if (/^(не|без|кроме)$/.test(rawWords[idx])) {
+                if (idx + 1 < rawWords.length) negatedIndices.add(idx + 1);
+                if (idx + 2 < rawWords.length && /^(нуж\w*|интересу\w*|требу\w*|хоч\w*)$/.test(rawWords[idx + 1])) {
+                    negatedIndices.add(idx + 2);
+                }
+            }
+        }
+
         for (const item of knowledgeBase) {
             if (skipContactsIntent && item.id === 'contacts_info') continue;
+            if (item.id === 'polite_exit' && (hasNegationWord || hasQuestionMark)) continue;
+
             let score = 0;
-            for (const rawW of rawWords) {
+            for (let wi = 0; wi < rawWords.length; wi++) {
+                if (negatedIndices.has(wi)) continue;
+                const rawW = rawWords[wi];
+
                 if (shortExactKeywords.has(rawW) && item.keywords.includes(rawW)) {
                     score += 4;
                     continue;
@@ -2649,17 +2890,52 @@
             return (a.item.isMeta ? 1 : 0) - (b.item.isMeta ? 1 : 0);
         });
 
+        // Если вопрос чисто мета (цена/сроки/формат) и уже выбрана конкретная услуга — отвечаем именно по ней
+        const serviceHits = scored.filter(s => !s.item.isMeta && s.score >= 3);
+        const metaHits = scored.filter(s => s.item.isMeta && s.score >= 3);
+
+        if (serviceHits.length === 0 && metaHits.length > 0 && dialog.currentServiceId) {
+            const specificMeta = buildServiceSpecificMetaReply(metaHits[0].item.id, dialog.currentServiceId);
+            if (specificMeta) return specificMeta;
+        }
+
+        // Если два разных услуговых интента набрали почти одинаковый балл (разрыв <= 1) — мягко уточняем
+        if (serviceHits.length >= 2 && (serviceHits[0].score - serviceHits[1].score) <= 1 && serviceHits[0].score <= 5) {
+            const first = serviceHits[0].item;
+            const second = serviceHits[1].item;
+            const actionMap = {
+                screening: "hiring",
+                investigation: "investigation",
+                digital: "audit",
+                anon: "invest_anon",
+                mediation: "audit",
+                training: "ask_contact_inline"
+            };
+            return {
+                id: "disambiguate",
+                intent: dialog.currentTopic || "Уточнение задачи",
+                reply: `Чтобы ответить точнее, подскажите, что для вас сейчас в приоритете: <b>${first.intent}</b> или <b>${second.intent}</b>?`,
+                options: [
+                    { text: first.intent, action: actionMap[first.id] || "ask_contact_inline" },
+                    { text: second.intent, action: actionMap[second.id] || "ask_contact_inline" }
+                ],
+                isGreeting: false,
+                expectContact: false
+            };
+        }
+
         let primary = scored[0].item;
         let secondaryMeta = null;
 
-        const serviceHit = scored.find(s => !s.item.isMeta && s.score >= 3);
-        const metaHit = scored.find(s => s.item.isMeta && s.score >= 3);
-
-        if (serviceHit && metaHit) {
-            primary = serviceHit.item;
-            secondaryMeta = metaHit.item;
+        if (serviceHits.length > 0 && metaHits.length > 0) {
+            primary = serviceHits[0].item;
+            secondaryMeta = metaHits[0].item;
         } else if (scored.length > 1 && scored[1].item.isMeta && scored[1].score >= 3 && scored[1].item.id !== primary.id) {
             secondaryMeta = scored[1].item;
+        }
+
+        if (primary.serviceId) {
+            dialog.currentServiceId = primary.serviceId;
         }
 
         let combinedReply = primary.reply;
@@ -2676,6 +2952,7 @@
         }
 
         return {
+            id: primary.id,
             intent: secondaryMeta ? (primary.intent + " + " + secondaryMeta.intent) : primary.intent,
             reply: combinedReply,
             options: primary.options,
@@ -2724,6 +3001,8 @@
             } else if (!isBotResponding && currentSelectedServiceTitle && !contextHintShown && expectedAction !== 'awaiting_contact' && expectedAction !== 'awaiting_contact_reminded') {
                 contextHintShown = true;
                 lastTopic = currentSelectedServiceTitle;
+                dialog.currentTopic = currentSelectedServiceTitle;
+                if (currentSelectedServiceKey) dialog.currentServiceId = currentSelectedServiceKey;
                 appendMessage(`Вижу, вы изучали услугу <b>«${currentSelectedServiceTitle}»</b>. Могу сориентировать по срокам, формату работы или сразу передать ваш контакт Елене для обсуждения задачи!`, 'bot');
                 showOptions([
                     { text: `Обсудить «${currentSelectedServiceTitle}»`, action: "ask_contact_inline" },
@@ -2746,9 +3025,16 @@
         chatInitialized = true;
         isBotResponding = false;
         lastTopic = "Консультация в чате";
+        currentSelectedServiceKey = null;
         currentSelectedServiceTitle = "";
         expectedAction = null;
         contextHintShown = false;
+        dialog.currentServiceId = null;
+        dialog.currentTopic = "Консультация в чате";
+        dialog.lastIntent = null;
+        dialog.lastUnknownMessage = "";
+        dialog.slots = { role: null, urgency: null, city: null };
+        dialog.history = [];
         clearUnread();
 
         const chatInput = document.getElementById('chatInput');
@@ -2794,13 +3080,30 @@
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 15000);
 
+        const slotParts = [];
+        if (dialog.slots.role) slotParts.push(`Роль: ${dialog.slots.role}`);
+        if (dialog.slots.urgency) slotParts.push(`Срочность: ${dialog.slots.urgency}`);
+        if (dialog.slots.city) slotParts.push(`Город: ${dialog.slots.city}`);
+        const recentUserMsgs = dialog.history
+            .filter(h => h.role === 'user')
+            .slice(-3)
+            .map(h => h.text)
+            .join(' | ');
+
+        const contextLines = [
+            `Тема в чате: ${dialog.currentTopic || lastTopic}`,
+            dialog.currentServiceId && serviceChatMeta[dialog.currentServiceId] ? `Услуга: ${serviceChatMeta[dialog.currentServiceId].title}` : null,
+            slotParts.length ? `Детали: ${slotParts.join(', ')}` : null,
+            recentUserMsgs ? `Реплики клиента: ${recentUserMsgs}` : `Сообщение клиента: ${fullMessageText}`
+        ].filter(Boolean).join('\n');
+
         try {
             const response = await fetch(API_URL, {
                 method: "POST",
                 body: JSON.stringify({
                     name: "Клиент из чат-бота Ирины",
                     contact: extractedContact,
-                    message: `Тема в чате: ${lastTopic}. Сообщение клиента: ${fullMessageText}`,
+                    message: contextLines,
                     _gotcha: "",
                     _token: SITE_SECURITY_TOKEN,
                     source: trafficSource
@@ -2846,6 +3149,7 @@
         oldOptions.forEach(opt => opt.remove());
 
         appendMessage(message, 'user');
+        updateDialogSlots(message);
         chatInput.value = '';
         isBotResponding = true;
         showTypingIndicator();
@@ -2855,8 +3159,9 @@
 
         if (extractedContact) {
             const bestMatch = matchKnowledgeIntent(message, true);
-            if (bestMatch && !bestMatch.isGreeting) {
+            if (bestMatch && !bestMatch.isGreeting && bestMatch.id !== 'disambiguate') {
                 lastTopic = bestMatch.intent;
+                dialog.currentTopic = bestMatch.intent;
             }
             expectedAction = null;
             const sent = await sendLeadFromChat(extractedContact, message);
@@ -2865,9 +3170,9 @@
             hideTypingIndicator();
             isBotResponding = false;
 
-            if (bestMatch && !bestMatch.isGreeting) {
+            if (bestMatch && !bestMatch.isGreeting && bestMatch.id !== 'disambiguate') {
                 const cleanReply = bestMatch.reply
-                    .replace(/\s*(Хотите обсудить ваш случай\?|Кого планируете оценить\?|Напишите ваш (номер|телефон|контакт)[^.!]*[.!])\s*$/i, '');
+                    .replace(/\s*(Хотите обсудить ваш случай\?|Обсудим ваш случай\?|Кого планируете оценить\?|Напишите ваш (номер|телефон|контакт)[^.!]*[.!])\s*$/i, '');
                 appendMessage(cleanReply, 'bot');
             }
 
@@ -2875,7 +3180,7 @@
                 appendMessage("✅ Ваша предыдущая заявка уже передана Елене! Новое сообщение не отправлено из-за защиты от спама. Пожалуйста, подождите пару минут или напишите напрямую в мессенджер.", 'bot');
             } else if (sent) {
                 const safeContact = String(extractedContact).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-                appendMessage("✅ Спасибо! Ваш контакт (" + safeContact + ") и вопрос переданы Елене в мессенджер MAX и на почту. Она свяжется с вами в ближайшее время.", 'bot');
+                appendMessage("✅ Спасибо! Ваш контакт (" + safeContact + ") и контекст вопроса переданы Елене. Она свяжется с вами в ближайшее время.", 'bot');
             } else {
                 appendMessage("Не удалось передать контакт из-за сбоя сети. Нажмите кнопку ниже, чтобы оставить заявку через форму.", 'bot');
                 showOptions([{ text: "Открыть форму заявки", action: "open_form" }]);
@@ -2920,23 +3225,24 @@
 
         const isFollowUpMore = (!bestMatch || bestMatch.isGreeting) && words.length <= 6 && /(подробн|детальн|уточн|расскаж|поподробн|что входит|как проходит|как это проходит)/i.test(lowerMsg);
         if (isFollowUpMore) {
-            const hasSpecificTopic = lastTopic && lastTopic !== "Консультация в чате";
-            const hasShortTopic = hasSpecificTopic && lastTopic.length <= 70;
-            const safeTopic = hasShortTopic
-                ? lastTopic.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
-                : "";
-            const followUpReply = hasShortTopic
-                ? `По теме <b>«${safeTopic}»</b> детали, сроки и формат работы зависят от вводных вашего кейса. Вы можете открыть подробную карточку услуги в разделе «Услуги» на сайте или оставить ваш телефон / @ник прямо здесь — Елена свяжется с вами и подробно разберёт вашу ситуацию.`
-                : (hasSpecificTopic
-                    ? "Детали, сроки и формат работы по вашему запросу зависят от конкретных вводных. Вы можете открыть подробные карточки в разделе «Услуги» на сайте или оставить ваш телефон / @ник прямо здесь — Елена свяжется с вами и подробно разберёт вашу ситуацию."
-                    : "Вы можете открыть подробное описание каждой услуги в разделе «Услуги» на сайте или выбрать интересующую тему ниже — я расскажу детали.");
-            expectedAction = hasSpecificTopic ? 'awaiting_contact' : null;
+            const activeSvc = dialog.currentServiceId ? serviceChatMeta[dialog.currentServiceId] : null;
+            const hasSpecificTopic = dialog.currentTopic && dialog.currentTopic !== "Консультация в чате";
+            let followUpReply = "";
+            if (activeSvc) {
+                followUpReply = `<b>${activeSvc.title}</b> (${activeSvc.price}): ${activeSvc.shortSummary}\nФормат: ${activeSvc.format}. Сроки: ${activeSvc.timing}.\n\nОставьте ваш телефон или @ник прямо здесь — Елена разберёт вашу задачу.`;
+            } else if (hasSpecificTopic) {
+                const safeTopic = dialog.currentTopic.slice(0, 70).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+                followUpReply = `По теме <b>«${safeTopic}»</b> детали, сроки и формат работы зависят от вводных вашего кейса. Вы можете открыть подробную карточку в разделе «Услуги» или оставить ваш телефон / @ник прямо здесь — Елена свяжется с вами и подробно разберёт ситуацию.`;
+            } else {
+                followUpReply = "Вы можете открыть подробное описание каждой услуги в разделе «Услуги» на сайте или выбрать интересующую тему ниже — я расскажу детали.";
+            }
+            expectedAction = (activeSvc || hasSpecificTopic) ? 'awaiting_contact' : null;
             setTimeout(() => {
                 if (mySession !== chatSessionId) return;
                 hideTypingIndicator();
                 isBotResponding = false;
                 appendMessage(followUpReply, 'bot');
-                showOptions(hasSpecificTopic
+                showOptions((activeSvc || hasSpecificTopic)
                     ? [
                         { text: "Открыть анкету заявки", action: "open_form" },
                         { text: "Перейти в MAX / Telegram", action: "contacts" },
@@ -2955,8 +3261,10 @@
         }
 
         expectedAction = null;
-        if (bestMatch && !bestMatch.isGreeting) {
+        if (bestMatch && !bestMatch.isGreeting && bestMatch.id !== 'disambiguate') {
             lastTopic = bestMatch.intent;
+            dialog.currentTopic = bestMatch.intent;
+            dialog.lastIntent = bestMatch.id || null;
         }
 
         setTimeout(() => {
@@ -2968,7 +3276,8 @@
                 if (bestMatch.options) showOptions(bestMatch.options);
                 if (bestMatch.expectContact) expectedAction = 'awaiting_contact';
             } else {
-                lastTopic = message;
+                // Не затираем текущую тему, сохраняем неизвестный вопрос отдельно и мягко уточняем
+                dialog.lastUnknownMessage = message;
 
                 try {
                     const logCount = parseInt(sessionStorage.getItem('eg_logged_blind_spot') || '0', 10);
@@ -2977,7 +3286,7 @@
                         sendSilentNotification({
                             name: "LOG: Бот не распознал запрос",
                             contact: "Требуется дообучение",
-                            message: `Клиент написал: "${message}". Бот не нашел совпадений в базе знаний.`,
+                            message: `Клиент написал: "${message}". Текущая тема: ${dialog.currentTopic}.`,
                             _gotcha: "",
                             _token: SITE_SECURITY_TOKEN,
                             source: getTrafficSource()
@@ -2986,15 +3295,16 @@
                     }
                 } catch(e) {}
 
-                appendMessage("Задача нестандартная и требует личной оценки эксперта. Напишите прямо сюда ваш номер телефона, Email или @ник в Telegram — я сразу передам ваш вопрос Елене, и она свяжется с вами!", 'bot');
-                expectedAction = 'awaiting_contact';
+                appendMessage("Хочу ответить максимально точно. Подскажите, вас сейчас интересует проверка кандидата, служебное расследование или экспертная консультация? Если задача нестандартная — можете оставить контакт, и Елена разберёт её лично.", 'bot');
                 showOptions([
-                    { text: "Открыть стандартную анкету", action: "open_form" },
-                    { text: "Вернуться к списку тем", action: "reset" }
+                    { text: "Проверка кандидата / Скрининг", action: "hiring" },
+                    { text: "Служебное расследование", action: "investigation" },
+                    { text: "Экспертная консультация", action: "ask_contact_inline" },
+                    { text: "Перейти в MAX / Telegram", action: "contacts" }
                 ]);
             }
             saveChatState();
-        }, getTypingDelay(bestMatch ? bestMatch.reply : "Задача нестандартная и требует личной оценки эксперта..."));
+        }, getTypingDelay(bestMatch ? bestMatch.reply : "Хочу ответить максимально точно..."));
     }
 
     function showOptions(options) {
@@ -3073,6 +3383,8 @@
 
         if (action === 'hiring') {
             lastTopic = "Проверка кандидата";
+            dialog.currentTopic = lastTopic;
+            dialog.currentServiceId = "digital";
             botReply = 'Комплексный скрининг кандидатов (профайлинг цифрового следа от 8 000 ₽ и экспертная оценка интервью от 5 000 ₽) помогает отсеять токсичных и нелояльных людей еще до найма. На какую позицию вы рассматриваете человека?';
             nextOptions = [
                 { text: "Топ-менеджер / Руководитель", action: "hiring_top" },
@@ -3081,16 +3393,22 @@
             ];
         } else if (action === 'hiring_top' || action === 'hiring_material') {
             lastTopic = text;
+            dialog.currentTopic = text;
+            dialog.slots.role = text;
             botReply = 'Для таких позиций Елена проверяет скрытые факторы риска, долговую нагрузку, мотивы и опыт откатов. Напишите ваш телефон или @ник прямо в чат.';
             expectedAction = 'awaiting_contact';
             nextOptions = [{ text: "Открыть анкету заявки", action: "open_form" }];
         } else if (action === 'emp_eval') {
             lastTopic = "Оценка действующего сотрудника";
+            dialog.currentTopic = lastTopic;
+            dialog.currentServiceId = "consult";
             botReply = 'Поведенческий аудит и оценка рисков по действующему сотруднику (от 5 000 ₽) помогают выявить скрытые мотивы, выгорание или признаки нелояльности. Напишите ваш телефон или @ник прямо сюда, и Елена свяжется с вами для обсуждения деталей.';
             expectedAction = 'awaiting_contact';
             nextOptions = [{ text: "Открыть анкету заявки", action: "open_form" }];
         } else if (action === 'investigation') {
             lastTopic = "Служебное расследование";
+            dialog.currentTopic = lastTopic;
+            dialog.currentServiceId = "investigation";
             botReply = 'Сопровождение расследований (от 10 000 ₽) и анализ анонимок (от 15 000 ₽) позволяют быстро выявить инсайдеров и сговоры. С каким инцидентом вы столкнулись?';
             nextOptions = [
                 { text: "Утечка базы / коммерческой тайны", action: "invest_leak" },
@@ -3099,11 +3417,15 @@
             ];
         } else if (action === 'invest_leak' || action === 'invest_theft' || action === 'invest_anon') {
             lastTopic = text;
+            dialog.currentTopic = text;
+            dialog.currentServiceId = action === 'invest_anon' ? 'anon' : 'investigation';
             botReply = 'Поняла вас. Главное сейчас — не спугнуть причастных лиц. Напишите ваш телефон или @ник прямо сюда в сообщение.';
             expectedAction = 'awaiting_contact';
             nextOptions = [{ text: "Заполнить форму заявки", action: "open_form" }];
         } else if (action === 'audit') {
             lastTopic = "Аудит и профайлинг";
+            dialog.currentTopic = lastTopic;
+            dialog.currentServiceId = "digital";
             botReply = 'Мы проводим аудит лояльности команды, анализ цифрового следа партнеров (от 8 000 ₽) и медиацию конфликтов (от 5 000 ₽). Что для вас сейчас актуальнее?';
             nextOptions = [
                 { text: "Проверить партнера / контрагента", action: "ask_contact_inline" },
@@ -3111,15 +3433,24 @@
                 { text: "Обучение для HR и СБ", action: "ask_contact_inline" }
             ];
         } else if (action === 'price_btn') {
-            lastTopic = "Стоимость и условия";
-            botReply = 'Экспертные консультации и медиация — от 5 000 ₽. Профайлинг цифрового следа — от 8 000 ₽. Сопровождение расследований — от 10 000 ₽. Анализ анонимных сообщений — от 15 000 ₽. Работаем с физлицами и юрлицами.';
+            const activeSvc = dialog.currentServiceId ? serviceChatMeta[dialog.currentServiceId] : null;
+            if (activeSvc) {
+                lastTopic = activeSvc.title + " — стоимость";
+                dialog.currentTopic = lastTopic;
+                botReply = `<b>${activeSvc.title}</b> — ${activeSvc.price} (формат: ${activeSvc.format}). Точная смета зависит от деталей задачи. Работаем с физлицами и юрлицами (договор, чеки НПД).`;
+            } else {
+                lastTopic = "Стоимость и условия";
+                dialog.currentTopic = lastTopic;
+                botReply = 'Экспертные консультации и медиация — от 5 000 ₽. Профайлинг цифрового следа — от 8 000 ₽. Сопровождение расследований — от 10 000 ₽. Анализ анонимных сообщений — от 15 000 ₽. Работаем с физлицами и юрлицами.';
+            }
             nextOptions = [
                 { text: "Рассчитать стоимость моей задачи", action: "ask_contact_inline" },
                 { text: "Вернуться в начало", action: "reset" }
             ];
         } else if (action === 'ask_contact_inline') {
-            if (!/^(оставить|написать|заказать|обсудить|рассчитать|связаться|запросить|перейти)/i.test(text)) {
+            if (!/^(оставить|написать|заказать|обсудить|рассчитать|связаться|запросить|перейти|да,)/i.test(text)) {
                 lastTopic = text;
+                dialog.currentTopic = text;
             }
             botReply = 'Напишите прямо в строке ввода ниже ваш номер телефона, Email или @ник в Telegram — и я сразу отправлю заявку Елене!';
             expectedAction = 'awaiting_contact';
@@ -3164,6 +3495,8 @@
         }
         if (typingIndicator) { chatBody.insertBefore(msgDiv, typingIndicator); } else { chatBody.appendChild(msgDiv); }
         chatBody.scrollTop = chatBody.scrollHeight;
+
+        pushDialogHistory(sender, text);
 
         if (sender === 'bot') {
             const chatWindow = document.getElementById('chatWindow');
