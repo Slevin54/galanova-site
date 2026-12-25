@@ -173,7 +173,7 @@
             position: fixed; top: 0; left: 0; width: 100%;
             background-color: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            box-shadow: 0 2px 15px rgba(0,0,0,0.05); z-index: 1000; padding: 12px 0; transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05); z-index: 1000; padding: 20px 0 12px 0; transition: background-color 0.3s ease, box-shadow 0.3s ease;
         }
         .header-container { display: flex; justify-content: space-between; align-items: center; }
         .header-logo { font-size: 1.2rem; font-weight: 700; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 10px; }
@@ -888,6 +888,151 @@
             .max-help-trigger { width: 22px; font-size: 12px; }
             .max-btn-group { margin-right: 0; }
         }
+        /* === НОВОГОДНЕЕ ОФОРМЛЕНИЕ === */
+        .ny-hat-anchor {
+            position: relative;
+            display: inline-block;
+        }
+        .ny-santa-hat {
+            position: absolute;
+            top: -0.56em;
+            right: -0.54em;
+            width: 1.72em;
+            height: auto;
+            transform: rotate(19deg);
+            transform-origin: 32% 78%;
+            pointer-events: none;
+            filter: drop-shadow(0 5px 8px rgba(26, 37, 47, 0.26));
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 4;
+        }
+        .main-name-title:hover .ny-santa-hat {
+            transform: rotate(24deg) translateY(-2px);
+        }
+
+        /* Извивающаяся гирлянда по самому верху страницы */
+        .ny-garland {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 36px;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1005;
+        }
+        .ny-garland-svg {
+            display: block;
+            width: 100%;
+            height: 36px;
+        }
+        .ny-bulb-glow {
+            animation: nyTwinkle 3.2s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .ny-bulb-d1 { animation-delay: 0s; }
+        .ny-bulb-d2 { animation-delay: 0.8s; }
+        .ny-bulb-d3 { animation-delay: 1.6s; }
+        .ny-bulb-d4 { animation-delay: 2.4s; }
+        @keyframes nyTwinkle {
+            0%, 100% { opacity: 0.98; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.88); }
+        }
+
+        /* Деликатный зимний градиент на CTA-баннере и бейдж в футере */
+        .cta-banner {
+            position: relative;
+            overflow: hidden;
+        }
+        .cta-banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 12% 24%, rgba(253, 230, 138, 0.12) 0%, transparent 32%),
+                radial-gradient(circle at 88% 76%, rgba(186, 230, 253, 0.11) 0%, transparent 34%);
+            pointer-events: none;
+        }
+        .cta-banner > .container {
+            position: relative;
+            z-index: 1;
+        }
+        .ny-greeting-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            margin-bottom: 18px;
+            border-radius: 999px;
+            background: rgba(253, 230, 138, 0.12);
+            border: 1px solid rgba(253, 230, 138, 0.32);
+            color: #fde68a;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+        }
+
+        /* Холст падающего снега и кнопка управления */
+        #nySnowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1200;
+        }
+        #nySnowToggle {
+            position: fixed;
+            bottom: 26px;
+            left: 24px;
+            z-index: 1400;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(26, 37, 47, 0.14);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: var(--primary);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(26, 37, 47, 0.1);
+            transition: transform 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+        }
+        #nySnowToggle:hover {
+            transform: translateY(-2px);
+            background: #ffffff;
+        }
+        #nySnowToggle.is-off {
+            opacity: 0.65;
+        }
+        #nySnowToggle:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        @media (max-width: 900px) {
+            .ny-santa-hat {
+                top: -0.54em;
+                right: -0.46em;
+                width: 1.62em;
+            }
+            .ny-garland, .ny-garland-svg {
+                height: 30px;
+            }
+            #nySnowToggle {
+                bottom: 20px;
+                left: 16px;
+                padding: 7px 11px;
+                font-size: 0.74rem;
+            }
+        }
+        /* === /НОВОГОДНЕЕ ОФОРМЛЕНИЕ === */
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -994,6 +1139,8 @@
                 <span></span><span></span><span></span>
             </button>
         </div>
+        <!-- НОВОГОДНЕЕ ОФОРМЛЕНИЕ: извивающаяся гирлянда по верху страницы -->
+        <div class="ny-garland" aria-hidden="true"><svg class="ny-garland-svg" viewBox="0 0 2560 36" preserveAspectRatio="xMidYMin slice"><path d="M0,14.6 L10,15.3 L20,15.5 L30,15.0 L40,13.9 L50,12.4 L60,10.7 L70,8.9 L80,7.3 L90,6.0 L100,5.3 L110,5.1 L120,5.6 L130,6.7 L140,8.2 L150,9.9 L160,11.7 L170,13.3 L180,14.6 L190,15.3 L200,15.5 L210,15.0 L220,13.9 L230,12.4 L240,10.7 L250,8.9 L260,7.3 L270,6.0 L280,5.3 L290,5.1 L300,5.6 L310,6.7 L320,8.2 L330,9.9 L340,11.7 L350,13.3 L360,14.6 L370,15.3 L380,15.5 L390,15.0 L400,13.9 L410,12.4 L420,10.7 L430,8.9 L440,7.3 L450,6.0 L460,5.3 L470,5.1 L480,5.6 L490,6.7 L500,8.2 L510,9.9 L520,11.7 L530,13.3 L540,14.6 L550,15.3 L560,15.5 L570,15.0 L580,13.9 L590,12.4 L600,10.7 L610,8.9 L620,7.3 L630,6.0 L640,5.3 L650,5.1 L660,5.6 L670,6.7 L680,8.2 L690,9.9 L700,11.7 L710,13.3 L720,14.6 L730,15.3 L740,15.5 L750,15.0 L760,13.9 L770,12.4 L780,10.7 L790,8.9 L800,7.3 L810,6.0 L820,5.3 L830,5.1 L840,5.6 L850,6.7 L860,8.2 L870,9.9 L880,11.7 L890,13.3 L900,14.6 L910,15.3 L920,15.5 L930,15.0 L940,13.9 L950,12.4 L960,10.7 L970,8.9 L980,7.3 L990,6.0 L1000,5.3 L1010,5.1 L1020,5.6 L1030,6.7 L1040,8.2 L1050,9.9 L1060,11.7 L1070,13.3 L1080,14.6 L1090,15.3 L1100,15.5 L1110,15.0 L1120,13.9 L1130,12.4 L1140,10.7 L1150,8.9 L1160,7.3 L1170,6.0 L1180,5.3 L1190,5.1 L1200,5.6 L1210,6.7 L1220,8.2 L1230,9.9 L1240,11.7 L1250,13.3 L1260,14.6 L1270,15.3 L1280,15.5 L1290,15.0 L1300,13.9 L1310,12.4 L1320,10.7 L1330,8.9 L1340,7.3 L1350,6.0 L1360,5.3 L1370,5.1 L1380,5.6 L1390,6.7 L1400,8.2 L1410,9.9 L1420,11.7 L1430,13.3 L1440,14.6 L1450,15.3 L1460,15.5 L1470,15.0 L1480,13.9 L1490,12.4 L1500,10.7 L1510,8.9 L1520,7.3 L1530,6.0 L1540,5.3 L1550,5.1 L1560,5.6 L1570,6.7 L1580,8.2 L1590,9.9 L1600,11.7 L1610,13.3 L1620,14.6 L1630,15.3 L1640,15.5 L1650,15.0 L1660,13.9 L1670,12.4 L1680,10.7 L1690,8.9 L1700,7.3 L1710,6.0 L1720,5.3 L1730,5.1 L1740,5.6 L1750,6.7 L1760,8.2 L1770,9.9 L1780,11.7 L1790,13.3 L1800,14.6 L1810,15.3 L1820,15.5 L1830,15.0 L1840,13.9 L1850,12.4 L1860,10.7 L1870,8.9 L1880,7.3 L1890,6.0 L1900,5.3 L1910,5.1 L1920,5.6 L1930,6.7 L1940,8.2 L1950,9.9 L1960,11.7 L1970,13.3 L1980,14.6 L1990,15.3 L2000,15.5 L2010,15.0 L2020,13.9 L2030,12.4 L2040,10.7 L2050,8.9 L2060,7.3 L2070,6.0 L2080,5.3 L2090,5.1 L2100,5.6 L2110,6.7 L2120,8.2 L2130,9.9 L2140,11.7 L2150,13.3 L2160,14.6 L2170,15.3 L2180,15.5 L2190,15.0 L2200,13.9 L2210,12.4 L2220,10.7 L2230,8.9 L2240,7.3 L2250,6.0 L2260,5.3 L2270,5.1 L2280,5.6 L2290,6.7 L2300,8.2 L2310,9.9 L2320,11.7 L2330,13.3 L2340,14.6 L2350,15.3 L2360,15.5 L2370,15.0 L2380,13.9 L2390,12.4 L2400,10.7 L2410,8.9 L2420,7.3 L2430,6.0 L2440,5.3 L2450,5.1 L2460,5.6 L2470,6.7 L2480,8.2 L2490,9.9 L2500,11.7 L2510,13.3 L2520,14.6 L2530,15.3 L2540,15.5 L2550,15.0 L2560,13.9" fill="none" stroke="rgba(44,62,80,0.22)" stroke-width="1.2"/><path d="M0,11.5 L10,14.0 L20,16.1 L30,17.7 L40,18.6 L50,18.6 L60,17.7 L70,16.1 L80,14.0 L90,11.5 L100,9.0 L110,6.9 L120,5.3 L130,4.4 L140,4.4 L150,5.3 L160,6.9 L170,9.0 L180,11.5 L190,14.0 L200,16.1 L210,17.7 L220,18.6 L230,18.6 L240,17.7 L250,16.1 L260,14.0 L270,11.5 L280,9.0 L290,6.9 L300,5.3 L310,4.4 L320,4.4 L330,5.3 L340,6.9 L350,9.0 L360,11.5 L370,14.0 L380,16.1 L390,17.7 L400,18.6 L410,18.6 L420,17.7 L430,16.1 L440,14.0 L450,11.5 L460,9.0 L470,6.9 L480,5.3 L490,4.4 L500,4.4 L510,5.3 L520,6.9 L530,9.0 L540,11.5 L550,14.0 L560,16.1 L570,17.7 L580,18.6 L590,18.6 L600,17.7 L610,16.1 L620,14.0 L630,11.5 L640,9.0 L650,6.9 L660,5.3 L670,4.4 L680,4.4 L690,5.3 L700,6.9 L710,9.0 L720,11.5 L730,14.0 L740,16.1 L750,17.7 L760,18.6 L770,18.6 L780,17.7 L790,16.1 L800,14.0 L810,11.5 L820,9.0 L830,6.9 L840,5.3 L850,4.4 L860,4.4 L870,5.3 L880,6.9 L890,9.0 L900,11.5 L910,14.0 L920,16.1 L930,17.7 L940,18.6 L950,18.6 L960,17.7 L970,16.1 L980,14.0 L990,11.5 L1000,9.0 L1010,6.9 L1020,5.3 L1030,4.4 L1040,4.4 L1050,5.3 L1060,6.9 L1070,9.0 L1080,11.5 L1090,14.0 L1100,16.1 L1110,17.7 L1120,18.6 L1130,18.6 L1140,17.7 L1150,16.1 L1160,14.0 L1170,11.5 L1180,9.0 L1190,6.9 L1200,5.3 L1210,4.4 L1220,4.4 L1230,5.3 L1240,6.9 L1250,9.0 L1260,11.5 L1270,14.0 L1280,16.1 L1290,17.7 L1300,18.6 L1310,18.6 L1320,17.7 L1330,16.1 L1340,14.0 L1350,11.5 L1360,9.0 L1370,6.9 L1380,5.3 L1390,4.4 L1400,4.4 L1410,5.3 L1420,6.9 L1430,9.0 L1440,11.5 L1450,14.0 L1460,16.1 L1470,17.7 L1480,18.6 L1490,18.6 L1500,17.7 L1510,16.1 L1520,14.0 L1530,11.5 L1540,9.0 L1550,6.9 L1560,5.3 L1570,4.4 L1580,4.4 L1590,5.3 L1600,6.9 L1610,9.0 L1620,11.5 L1630,14.0 L1640,16.1 L1650,17.7 L1660,18.6 L1670,18.6 L1680,17.7 L1690,16.1 L1700,14.0 L1710,11.5 L1720,9.0 L1730,6.9 L1740,5.3 L1750,4.4 L1760,4.4 L1770,5.3 L1780,6.9 L1790,9.0 L1800,11.5 L1810,14.0 L1820,16.1 L1830,17.7 L1840,18.6 L1850,18.6 L1860,17.7 L1870,16.1 L1880,14.0 L1890,11.5 L1900,9.0 L1910,6.9 L1920,5.3 L1930,4.4 L1940,4.4 L1950,5.3 L1960,6.9 L1970,9.0 L1980,11.5 L1990,14.0 L2000,16.1 L2010,17.7 L2020,18.6 L2030,18.6 L2040,17.7 L2050,16.1 L2060,14.0 L2070,11.5 L2080,9.0 L2090,6.9 L2100,5.3 L2110,4.4 L2120,4.4 L2130,5.3 L2140,6.9 L2150,9.0 L2160,11.5 L2170,14.0 L2180,16.1 L2190,17.7 L2200,18.6 L2210,18.6 L2220,17.7 L2230,16.1 L2240,14.0 L2250,11.5 L2260,9.0 L2270,6.9 L2280,5.3 L2290,4.4 L2300,4.4 L2310,5.3 L2320,6.9 L2330,9.0 L2340,11.5 L2350,14.0 L2360,16.1 L2370,17.7 L2380,18.6 L2390,18.6 L2400,17.7 L2410,16.1 L2420,14.0 L2430,11.5 L2440,9.0 L2450,6.9 L2460,5.3 L2470,4.4 L2480,4.4 L2490,5.3 L2500,6.9 L2510,9.0 L2520,11.5 L2530,14.0 L2540,16.1 L2550,17.7 L2560,18.6" fill="none" stroke="#2c3e50" stroke-width="1.8" stroke-linecap="round"/><g transform="translate(24,16.9) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(72,15.7) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(120,5.3) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(168,8.6) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(216,18.3) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(264,13.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(312,4.3) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(360,11.5) rotate(6.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(408,18.7) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(456,10.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(504,4.7) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(552,14.4) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(600,17.7) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(648,7.3) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(696,6.1) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(744,16.9) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(792,15.7) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(840,5.3) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(888,8.6) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(936,18.3) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(984,13.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1032,4.3) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1080,11.5) rotate(6.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1128,18.7) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1176,10.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1224,4.7) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1272,14.4) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1320,17.7) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1368,7.3) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1416,6.1) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1464,16.9) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1512,15.7) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1560,5.3) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1608,8.6) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1656,18.3) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1704,13.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1752,4.3) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1800,11.5) rotate(6.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1848,18.7) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1896,10.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1944,4.7) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(1992,14.4) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2040,17.7) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2088,7.3) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2136,6.1) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2184,16.9) rotate(4.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2232,15.7) rotate(-5.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2280,5.3) rotate(-3.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2328,8.6) rotate(5.8)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2376,18.3) rotate(2.0)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d2"><circle cx="0" cy="8" r="7.5" fill="rgba(253,230,138,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#fde68a"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2424,13.0) rotate(-6.2)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d3"><circle cx="0" cy="8" r="7.5" fill="rgba(186,230,253,0.55)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#bae6fd"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2472,4.3) rotate(-0.7)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d4"><circle cx="0" cy="8" r="7.5" fill="rgba(230,81,0,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#e65100"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g><g transform="translate(2520,11.5) rotate(6.3)"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#2c3e50"/><g class="ny-bulb-glow ny-bulb-d1"><circle cx="0" cy="8" r="7.5" fill="rgba(245,158,11,0.45)"/><ellipse cx="0" cy="7.5" rx="3.4" ry="5" fill="#f59e0b"/><ellipse cx="-1" cy="6" rx="1" ry="1.8" fill="rgba(255,255,255,0.65)"/></g></g></svg></div>
     </header>
 
     <!-- БОКОВОЕ МЕНЮ -->
@@ -1029,7 +1176,7 @@
             <div class="hero-content">
                 <!-- ВАРИАНТ А: ДВУХУРОВНЕВАЯ ИЕРАРХИЯ ФИО -->
                 <h1 class="main-name-title">
-                    <span class="hero-name-primary">Елена Галанова</span>
+                    <span class="hero-name-primary">Елена Галано<span class="ny-hat-anchor">ва<svg class="ny-santa-hat" viewBox="0 0 88 74" aria-hidden="true"><defs><linearGradient id="nyHatRed" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ef4444"/><stop offset="55%" stop-color="#c62828"/><stop offset="100%" stop-color="#881318"/></linearGradient><linearGradient id="nyHatFur" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><path d="M12 44 C15 16, 39 4, 62 11 C74 15, 81 27, 79 41 C73 34, 65 29, 57 29 C58 35, 58 41, 56 45 Z" fill="url(#nyHatRed)"/><path d="M36 12 C50 11, 64 17, 73 31 C65 25, 57 23, 48 23 Z" fill="rgba(255,255,255,0.18)"/><path d="M16 42 C24 38, 44 37, 56 43" fill="none" stroke="rgba(136,19,24,0.35)" stroke-width="2.5" stroke-linecap="round"/><rect x="6" y="40" width="54" height="14" rx="7" fill="url(#nyHatFur)" stroke="#cbd5e1" stroke-width="1"/><circle cx="77" cy="43" r="8.2" fill="url(#nyHatFur)" stroke="#cbd5e1" stroke-width="1"/></svg></span></span>
                     <span class="visually-hidden">Эксперт-профайлер, кадровая безопасность и служебные расследования</span>
                 </h1>
                 
@@ -1346,6 +1493,8 @@
     <footer style="padding: 80px 0 40px;">
         <div class="container">
             <div style="max-width: 600px; margin: 0 auto; text-align: center;">
+                <!-- НОВОГОДНЕЕ ОФОРМЛЕНИЕ: поздравление в подвале -->
+                <div class="ny-greeting-badge">❄ С наступающим Новым годом! Пусть 2027-й будет надёжным и спокойным</div>
                 <h2 style="font-size: clamp(1.55rem, 4.5vw, 2.2rem); margin-bottom: 15px; line-height: 1.25;">Не уверены, какая услуга нужна?</h2>
                 <p style="font-size: 1.05rem; color: #cbd5e0; margin: 0 auto 35px auto; line-height: 1.6; max-width: 750px;">
                     Все обращения строго конфиденциальны. Опишите вашу ситуацию, и я предложу вам оптимальный формат сотрудничества.
@@ -1532,6 +1681,10 @@
             <div class="chat-legal">Отправляя сообщение, вы соглашаетесь с <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a></div>
         </div>
     </div>
+
+    <!-- НОВОГОДНЕЕ ОФОРМЛЕНИЕ: падающий снег и переключатель -->
+    <canvas id="nySnowCanvas" aria-hidden="true"></canvas>
+    <button type="button" id="nySnowToggle" title="Включить или выключить снег" aria-label="Выключить снег" aria-pressed="true">❄ Снег</button>
 
     <!-- КНОПКА "НАВЕРХ" -->
     <button type="button" id="scrollToTopBtn" title="Вернуться наверх" aria-label="Вернуться наверх">
@@ -4251,6 +4404,134 @@
             });
         });
     }
+
+    // === НОВОГОДНЕЕ ОФОРМЛЕНИЕ: ДЕЛИКАТНЫЙ ПАДАЮЩИЙ СНЕГ ===
+    (function initNewYearSnow() {
+        const canvas = document.getElementById('nySnowCanvas');
+        const toggleBtn = document.getElementById('nySnowToggle');
+        if (!canvas || !canvas.getContext) return;
+
+        const ctx = canvas.getContext('2d');
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let snowEnabled = !reduceMotion;
+        try {
+            const savedPref = localStorage.getItem('eg_ny_snow_off');
+            if (savedPref === '1') snowEnabled = false;
+            else if (savedPref === '0' && !reduceMotion) snowEnabled = true;
+        } catch (e) { console.debug(e); }
+
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let flakes = [];
+        let animId = null;
+
+        function createFlake(randomY) {
+            const radius = 1.4 + Math.random() * 2.6;
+            return {
+                x: Math.random() * width,
+                y: randomY ? Math.random() * height : -10 - Math.random() * 30,
+                r: radius,
+                vy: 0.45 + Math.random() * 0.85,
+                vx: (Math.random() - 0.5) * 0.35,
+                angle: Math.random() * Math.PI * 2,
+                spin: 0.008 + Math.random() * 0.015,
+                alpha: 0.45 + Math.random() * 0.45
+            };
+        }
+
+        function resizeCanvas() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const targetCount = width < 900 ? 22 : 40;
+            if (flakes.length < targetCount) {
+                while (flakes.length < targetCount) flakes.push(createFlake(true));
+            } else if (flakes.length > targetCount) {
+                flakes.length = targetCount;
+            }
+        }
+
+        function updateToggleUI() {
+            if (!toggleBtn) return;
+            toggleBtn.classList.toggle('is-off', !snowEnabled);
+            toggleBtn.setAttribute('aria-pressed', snowEnabled ? 'true' : 'false');
+            toggleBtn.setAttribute('aria-label', snowEnabled ? 'Выключить снег' : 'Включить снег');
+            toggleBtn.textContent = snowEnabled ? '❄ Снег' : '❄ Вкл. снег';
+        }
+
+        function drawFrame() {
+            if (!snowEnabled || document.hidden) {
+                animId = null;
+                return;
+            }
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < flakes.length; i++) {
+                const f = flakes[i];
+                f.angle += f.spin;
+                f.y += f.vy;
+                f.x += f.vx + Math.sin(f.angle) * 0.45;
+
+                if (f.y > height + 10) {
+                    flakes[i] = createFlake(false);
+                    continue;
+                }
+                if (f.x > width + 10) f.x = -10;
+                else if (f.x < -10) f.x = width + 10;
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(224, 240, 255, ${f.alpha.toFixed(2)})`;
+                ctx.shadowColor = 'rgba(26, 37, 47, 0.22)';
+                ctx.shadowBlur = 3;
+                ctx.fill();
+            }
+            animId = requestAnimationFrame(drawFrame);
+        }
+
+        function startSnow() {
+            if (!snowEnabled) return;
+            canvas.style.display = 'block';
+            if (!animId) animId = requestAnimationFrame(drawFrame);
+        }
+
+        function stopSnow() {
+            if (animId) {
+                cancelAnimationFrame(animId);
+                animId = null;
+            }
+            ctx.clearRect(0, 0, width, height);
+            canvas.style.display = 'none';
+        }
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function() {
+                snowEnabled = !snowEnabled;
+                try { localStorage.setItem('eg_ny_snow_off', snowEnabled ? '0' : '1'); } catch (e) { console.debug(e); }
+                updateToggleUI();
+                if (snowEnabled) startSnow();
+                else stopSnow();
+            });
+        }
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                if (animId) { cancelAnimationFrame(animId); animId = null; }
+            } else if (snowEnabled) {
+                startSnow();
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+        updateToggleUI();
+        if (snowEnabled) startSnow();
+        else stopSnow();
+    })();
 </script>
 </body>
 </html>
